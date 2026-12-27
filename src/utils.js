@@ -46,18 +46,3 @@ function getRGBA(value) {
     const B = value > 0 ? 0 : 255;
     return "rgba(" + R + "," + G + "," + B + "," + alpha + ")";
 }
-
-function getRandomColor() {
-    const hue = 290 + Math.random() * 260;
-    return "hsl(" + hue + ", 100%, 60%)";
-}
-
-if (typeof module !== "undefined" && module.exports) {
-    module.exports = {
-        lerp,
-        getIntersection,
-        polysIntersect,
-        getRGBA,
-        getRandomColor,
-    };
-}

@@ -1,0 +1,12 @@
+{
+  "name": "self-driving-car",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "train": "node scripts/train.js",
+    "evaluate": "node scripts/evaluate.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

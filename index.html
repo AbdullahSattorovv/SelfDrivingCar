@@ -3,36 +3,39 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Self-Driving Car Neural Simulation</title>
+    <title>Self-Driving Car: Neuroevolution Simulation</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <canvas id="carCanvas"></canvas>
-    <div id="verticalButtons">
-        <div id="hudPanel">
-            <div><strong>Alive:</strong> <span id="aliveCount">100</span></div>
-            <div><strong>Best Dist:</strong> <span id="bestDistance">0</span></div>
-            <label for="mutationSelect"><strong>Mutation</strong></label>
-            <select id="mutationSelect" aria-label="Mutation rate">
-                <option value="0.05">0.05</option>
-                <option value="0.1" selected>0.10</option>
-                <option value="0.2">0.20</option>
-                <option value="0.3">0.30</option>
-            </select>
+    <div id="panel">
+        <div id="hud">
+            <div>Mode: <strong id="mode"></strong></div>
+            <div>Generation: <strong id="generation">0</strong></div>
+            <div>Alive: <strong id="alive">0</strong></div>
+            <div>Cars passed: <strong id="passed">0</strong></div>
         </div>
-        <button type="button" onclick="save()" title="Save best brain to localStorage">💾 Save</button>
-        <button type="button" onclick="discard()" title="Discard saved brain">🗑️ Reset</button>
-        <button type="button" id="pauseBtn" onclick="togglePause()" title="Pause or resume simulation">⏸️ Pause</button>
-        <button type="button" onclick="restartGeneration()" title="Spawn next generation from saved brain">🔄 Next Gen</button>
+        <button type="button" id="demoBtn">Pretrained demo</button>
+        <button type="button" id="trainBtn">Train from scratch</button>
+        <button type="button" id="pauseBtn">Pause</button>
+        <label>Speed
+            <select id="speed">
+                <option value="1">1×</option>
+                <option value="4">4×</option>
+                <option value="16">16×</option>
+            </select>
+        </label>
     </div>
     <canvas id="networkCanvas"></canvas>
-    <script src="visualizer.js"></script>
-    <script src="network.js"></script>
-    <script src="sensor.js"></script>
-    <script src="utils.js"></script>
-    <script src="road.js"></script>
-    <script src="controls.js"></script>
-    <script src="car.js"></script>
-    <script src="main.js"></script>
+    <script src="src/utils.js"></script>
+    <script src="src/network.js"></script>
+    <script src="src/evolution.js"></script>
+    <script src="src/road.js"></script>
+    <script src="src/sensor.js"></script>
+    <script src="src/car.js"></script>
+    <script src="src/simulation.js"></script>
+    <script src="src/visualizer.js"></script>
+    <script src="models/brain.js"></script>
+    <script src="src/main.js"></script>
 </body>
 </html>

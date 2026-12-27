@@ -1,83 +1,53 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { loadSimulation, root } = require("../scripts/load");
+const { evaluate } = require("../scripts/evaluate");
 
-const { lerp, getIntersection, polysIntersect } = require("../utils");
-const { NeuralNetwork } = require("../network");
+const sim = loadSimulation();
+const brain = () => JSON.parse(fs.readFileSync(path.join(root, "models", "brain.json"), "utf8"));
 
-test("lerp interpolates linear endpoints and midpoint", () => {
-    assert.equal(lerp(0, 10, 0), 0);
-    assert.equal(lerp(0, 10, 1), 10);
-    assert.equal(lerp(-4, 6, 0.5), 1);
+test("index.html scripts load in order and every referenced file exists", () => {
+    const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+    for (const [, file] of html.matchAll(/(?:src|href)="([^"#:]+)"/g)) {
+        assert.ok(fs.existsSync(path.join(root, file)), file);
+    }
+    assert.equal(typeof sim.Episode, "function");
 });
 
-test("getIntersection detects crossing segments and ignores parallel lines", () => {
-    const hit = getIntersection(
-        { x: 0, y: 0 },
-        { x: 10, y: 10 },
-        { x: 0, y: 10 },
-        { x: 10, y: 0 }
-    );
-    assert.ok(hit !== null);
-    assert.equal(hit.x, 5);
-    assert.equal(hit.y, 5);
+test("geometry: segment and polygon intersection", () => {
+    const hit = sim.getIntersection({ x: 0, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }, { x: 10, y: 0 });
     assert.equal(hit.offset, 0.5);
-
-    const parallel = getIntersection(
-        { x: 0, y: 0 },
-        { x: 10, y: 0 },
-        { x: 0, y: 5 },
-        { x: 10, y: 5 }
-    );
-    assert.equal(parallel, null);
+    const square = (o) => [{ x: o, y: o }, { x: o + 10, y: o }, { x: o + 10, y: o + 10 }, { x: o, y: o + 10 }];
+    assert.equal(sim.polysIntersect(square(0), square(5)), true);
+    assert.equal(sim.polysIntersect(square(0), square(20)), false);
 });
 
-test("polysIntersect distinguishes overlapping and separated polygons", () => {
-    const squareA = [
-        { x: 0, y: 0 },
-        { x: 10, y: 0 },
-        { x: 10, y: 10 },
-        { x: 0, y: 10 },
-    ];
-    const squareB = [
-        { x: 5, y: 5 },
-        { x: 15, y: 5 },
-        { x: 15, y: 15 },
-        { x: 5, y: 15 },
-    ];
-    const squareFar = [
-        { x: 20, y: 20 },
-        { x: 30, y: 20 },
-        { x: 30, y: 30 },
-        { x: 20, y: 30 },
-    ];
-
-    assert.equal(polysIntersect(squareA, squareB), true);
-    assert.equal(polysIntersect(squareA, squareFar), false);
+test("traffic is deterministic per seed and always leaves an open lane", () => {
+    const positions = (seed) => sim.createTraffic(sim.createRoad(), seed).map((c) => [c.x, c.y]);
+    assert.deepEqual(positions(1), positions(1));
+    assert.notDeepEqual(positions(1), positions(2));
+    const rows = {};
+    for (const [, y] of positions(3)) rows[y] = (rows[y] || 0) + 1;
+    assert.ok(Object.values(rows).every((n) => n <= 2));
 });
 
-test("NeuralNetwork produces binary outputs and respects mutation amount", () => {
-    const net = new NeuralNetwork([5, 6, 4]);
-    assert.equal(net.levels.length, 2);
+test("evolution keeps the population size and the elite", () => {
+    const rng = sim.createRng(1);
+    const brains = Array.from({ length: 10 }, () => sim.NeuralNetwork.create(sim.SIM.layers, rng));
+    const next = sim.nextGeneration(brains, brains.map((_, i) => i), rng);
+    assert.equal(next.length, 10);
+    assert.equal(next[0], brains[9]);
+});
 
-    const outputs = NeuralNetwork.feedForward([0.2, 0.8, 0.0, 0.5, 1.0], net);
-    assert.equal(outputs.length, 4);
-    for (const val of outputs) {
-        assert.ok(val === 0 || val === 1);
-    }
+test("a stationary car ends the episode", () => {
+    const idle = sim.NeuralNetwork.create(sim.SIM.layers, () => 0.5);
+    const episode = new sim.Episode([idle], 1);
+    while (!episode.finished) episode.step();
+    assert.ok(episode.steps <= sim.SIM.stallLimit + 1);
+});
 
-    const before = JSON.stringify(net);
-    NeuralNetwork.mutate(net, 0);
-    assert.equal(JSON.stringify(net), before);
-
-    NeuralNetwork.mutate(net, 1);
-    for (const level of net.levels) {
-        for (const bias of level.biases) {
-            assert.ok(bias >= -1 && bias <= 1);
-        }
-        for (const row of level.weights) {
-            for (const w of row) {
-                assert.ok(w >= -1 && w <= 1);
-            }
-        }
-    }
+test("the shipped policy still drives on held-out traffic", () => {
+    assert.ok(evaluate(sim, brain(), 900000, 50).successRate >= 0.5);
 });
