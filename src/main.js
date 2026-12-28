@@ -36,8 +36,15 @@ function advance() {
     newEpisode();
 }
 
-function animate() {
-    if (!paused) {
+const STEP_MS = 1000 / 60;
+let previous = null, pending = 0;
+
+function animate(now) {
+    // Fixed timestep: the same driving speed on 60 Hz and 144 Hz screens.
+    pending += previous === null ? STEP_MS : Math.min(now - previous, 100);
+    previous = now;
+    for (; pending >= STEP_MS; pending -= STEP_MS) {
+        if (paused) continue;
         for (let i = 0; i < Number(el("speed").value); i++) advance();
     }
     const alive = episode.cars.filter((car) => !car.done);
@@ -57,7 +64,7 @@ function animate() {
     carCtx.globalAlpha = 0.2;
     episode.cars.forEach((car) => car.draw(carCtx, sprite));
     carCtx.globalAlpha = 1;
-    leader.draw(carCtx, sprite, true);
+    leader.draw(carCtx, null, true); // solid colour, so your car stands out from traffic
     Visualizer.drawNetwork(networkCtx, leader.brain, leader.layers);
     requestAnimationFrame(animate);
 }

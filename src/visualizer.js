@@ -56,7 +56,8 @@ class Visualizer{
            }
        }
 
-       const nodeRadius=18;
+       // Shrink nodes so wide layers never overlap.
+       const nodeRadius=Math.min(18,width/(Math.max(inputs.length,outputs.length)-1)*0.42);
        for(let i=0;i<inputs.length;i++){
            const x=Visualizer.#getNodeX(inputs,i,left,right);
            ctx.beginPath();

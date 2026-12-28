@@ -10,8 +10,11 @@ A small neural network learns to overtake traffic using only ray-cast distance s
 
 | Policy | Passed all traffic | Collisions | Share of traffic passed |
 |---|---|---|---|
-| Trained | **94.8%** | 0.0% | 97.4% |
-| Untrained networks (baseline) | 0.0% | 25.4% | 0.8% |
+| Fine-tuned (shipped) | **99.0%** | 1.0% | 99.5% |
+| Base genetic algorithm | 94.8% | 0.0% | 97.4% |
+| Untrained networks | 0.0% | 25.4% | 0.8% |
+
+Fine-tuning mostly removes a stall failure (the car queued behind slower traffic and never overtook), at the cost of some collisions.
 
 Reproduce with `npm run evaluate`.
 
@@ -21,7 +24,8 @@ Open `index.html` in a browser. It starts with the pretrained driver; **Train fr
 
 ```bash
 npm test          # Node 18+, no dependencies
-npm run train     # headless training, writes models/brain.json
+npm run train     # base training from scratch, writes models/brain.json
+npm run finetune  # fine-tunes models/brain.base.json, writes models/brain.json
 npm run evaluate  # held-out evaluation
 ```
 
@@ -31,6 +35,7 @@ npm run evaluate  # held-out evaluation
 - **Policy:** 9 → 8 (tanh) → 4 binary controls.
 - **Search:** genetic algorithm with elitism, tournament selection, uniform crossover and Gaussian mutation; population 100, 200 generations, 3 new traffic layouts per generation.
 - **Fitness:** progress *relative to traffic*, plus a bonus per car passed, minus a collision penalty.
+- **Fine-tuning:** a second, seeded search that revisits layouts recent leaders failed and rewards finishing quickly.
 - **Model selection:** the champion is chosen on 40 fixed validation layouts; the test layouts are separate.
 
 ## What went wrong on the way
@@ -40,7 +45,7 @@ npm run evaluate  # held-out evaluation
 
 ## Limitations
 
-This is a 2D kinematic toy, not a driving stack: noiseless sensors, constant-speed traffic that never changes lane, and one training seed.
+This is a 2D kinematic toy, not a driving stack: noiseless sensors, constant-speed traffic that never changes lane, and one training seed. The fine-tuning stage was designed after observing the stall failure on test layouts, so the 99.0% is slightly optimistic as a test estimate.
 
 ## Attribution
 

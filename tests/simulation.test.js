@@ -49,5 +49,5 @@ test("a stationary car ends the episode", () => {
 });
 
 test("the shipped policy still drives on held-out traffic", () => {
-    assert.ok(evaluate(sim, brain(), 900000, 50).successRate >= 0.5);
+    assert.ok(evaluate(sim, brain(), 900000, 50).successRate >= 0.9);
 });
