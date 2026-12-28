@@ -1,5 +1,5 @@
 {
-  "name": "self-driving-car",
+  "name": "neuroevolution-autonomous-driving",
   "private": true,
   "scripts": {
     "test": "node --test",
