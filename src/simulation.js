@@ -49,7 +49,7 @@ class Episode {
         this.road = createRoad();
         this.traffic = createTraffic(this.road, seed);
         this.cars = brains.map((brain) => {
-            const car = new Car(this.road.getLaneCenter(1), SIM.startY, 30, 50, "AI", 3, "#e74c3c");
+            const car = new Car(this.road.getLaneCenter(1), SIM.startY, 30, 50, "AI", 3);
             car.brain = brain;
             car.bestGain = 0;
             car.stalled = 0;

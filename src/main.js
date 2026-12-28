@@ -10,33 +10,6 @@ const el = (id) => document.getElementById(id);
 const sprite = new Image();
 sprite.src = "assets/car.png";
 
-/* Same car artwork as the traffic, tinted red so you can tell yours apart. */
-const egoSprite = document.createElement("canvas");
-let egoReady = false;
-sprite.onload = () => {
-    egoSprite.width = sprite.naturalWidth;
-    egoSprite.height = sprite.naturalHeight;
-    const ctx = egoSprite.getContext("2d");
-    ctx.fillStyle = "#e74c3c";
-    ctx.fillRect(0, 0, egoSprite.width, egoSprite.height);
-    ctx.globalCompositeOperation = "destination-atop";
-    ctx.drawImage(sprite, 0, 0);
-    ctx.globalCompositeOperation = "multiply";
-    ctx.drawImage(sprite, 0, 0);
-    egoReady = true;
-};
-
-function drawEgo(car, showSensors) {
-    if (showSensors) car.sensor.draw(carCtx);
-    if (!egoReady) return car.draw(carCtx, null);
-    carCtx.save();
-    carCtx.translate(car.x, car.y);
-    carCtx.rotate(-car.angle);
-    if (car.damaged) carCtx.filter = "grayscale(1)";
-    carCtx.drawImage(egoSprite, -car.width / 2, -car.height / 2, car.width, car.height);
-    carCtx.restore();
-}
-
 let driver = PRETRAINED_BRAIN, seed = 0, tally, history = [], leaderBrain = driver;
 const keys = {};
 const KEYS = { ArrowUp: "forward", KeyW: "forward", ArrowDown: "reverse", KeyS: "reverse",
@@ -143,7 +116,7 @@ function animate(now) {
     carCtx.globalAlpha = 0.2;
     if (mode === "train") episode.cars.forEach((car) => car.draw(carCtx, sprite));
     carCtx.globalAlpha = 1;
-    drawEgo(leader, el("sensors").checked);
+    leader.draw(carCtx, sprite, el("sensors").checked);
     Visualizer.drawNetwork(networkCtx, leader.brain, leader.layers);
     if (leader.brain) drawInputLabels();
     requestAnimationFrame(animate);
