@@ -67,3 +67,13 @@ test("sensor faults are reproducible and degrade the clean-trained policy", () =
 test("the shipped policy still drives on held-out traffic", () => {
     assert.ok(evaluate(sim, brain(), 900000, 50).successRate >= 0.9);
 });
+
+test("a three-frame median removes a one-frame sensor glitch", () => {
+    assert.deepEqual(sim.medianOfFrames([[0.5, 0.2], [0, 0.9], [0.5, 0.2]]), [0.5, 0.2]);
+});
+
+test("widening the input for frame stacking does not change behaviour", () => {
+    const { widen } = require("../experiments/memory");
+    const run = (b) => evaluate(sim, b, 900000, 20);
+    assert.deepEqual(run(widen(brain(), 3)), run(brain()));
+});

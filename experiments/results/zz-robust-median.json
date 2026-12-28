@@ -1,0 +1,1 @@
+{"arm":"fault-trained (earlier) + median filter","success":{"clean":0.884,"noise 0.05":0.936,"noise 0.10":0.822,"dropout 10%":0.754}}

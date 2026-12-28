@@ -1,0 +1,1 @@
+{"arm":"clean-trained","success":{"clean":0.99,"noise 0.05":0.344,"noise 0.10":0.124,"dropout 10%":0.042}}

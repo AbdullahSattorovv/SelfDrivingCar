@@ -35,23 +35,62 @@ function newEpisode(nextSeed = Math.floor(Math.random() * 1e9)) {
     episode.cars.forEach(addLiveFaults);
 }
 
-/* Applies the slider values to every new set of ray readings. */
+/* Applies the sliders, then the optional median filter, to every new set of ray readings. */
 function addLiveFaults(car) {
     const sense = car.sensor.update.bind(car.sensor);
+    let history = [];
     car.sensor.update = (borders, traffic) => {
         sense(borders, traffic);
         const noise = Number(el("noise").value), dropout = Number(el("dropout").value);
-        if (!noise && !dropout) return;
-        car.sensor.readings = car.sensor.readings.map((r, i) => {
-            if (Math.random() < dropout) return null;
-            if (!noise) return r;
+        const closenessOf = (r) => (r ? 1 - r.offset : 0);
+        car.truth = car.sensor.readings.map(closenessOf);
+        let seen = car.truth.map((value) => {
+            if (Math.random() < dropout) return 0;
+            if (!noise) return value;
             const gauss = Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
-            const closeness = Math.min(1, Math.max(0, (r ? 1 - r.offset : 0) + noise * gauss));
-            // x and y let the sensor overlay draw where the faulty reading lands.
+            return Math.min(1, Math.max(0, value + noise * gauss));
+        });
+        history = [...history, seen].slice(-3);
+        if (el("median").checked) seen = medianOfFrames(history);
+        car.seen = seen;
+        // x and y let the sensor overlay draw where each reading lands.
+        car.sensor.readings = seen.map((value, i) => {
+            if (value === 0) return null;
             const [from, to] = car.sensor.rays[i];
-            return { offset: 1 - closeness, x: lerp(from.x, to.x, 1 - closeness), y: lerp(from.y, to.y, 1 - closeness) };
+            return { offset: 1 - value, x: lerp(from.x, to.x, 1 - value), y: lerp(from.y, to.y, 1 - value) };
         });
     };
+}
+
+/* Top-down view of the rays: where obstacles are, and where the policy believes they are. */
+function drawScope(car) {
+    const ctx = el("scopeCanvas").getContext("2d");
+    const { width, height } = ctx.canvas;
+    const cx = width / 2, cy = height - 12, radius = height - 24;
+    ctx.clearRect(0, 0, width, height);
+    if (!car.truth) return;
+    const count = car.truth.length, spread = car.sensor.raySpread;
+    const point = (i, distance) => {
+        const angle = lerp(spread / 2, -spread / 2, i / (count - 1));
+        return [cx - Math.sin(angle) * radius * distance, cy - Math.cos(angle) * radius * distance];
+    };
+    for (let i = 0; i < count; i++) {
+        ctx.strokeStyle = "#3b414b";
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(...point(i, 1));
+        ctx.stroke();
+        ctx.strokeStyle = "#7fd4e0";
+        ctx.beginPath();
+        ctx.arc(...point(i, 1 - car.truth[i]), 5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "#f4b740";
+        ctx.beginPath();
+        ctx.arc(...point(i, 1 - car.seen[i]), 3, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.fillStyle = "#eeede8";
+    ctx.fillRect(cx - 4, cy - 6, 8, 12);
 }
 
 function advance() {
@@ -85,7 +124,7 @@ function drawChart() {
     const ctx = el("chartCanvas").getContext("2d");
     const { width, height } = ctx.canvas;
     ctx.clearRect(0, 0, width, height);
-    ctx.strokeStyle = "#1e90ff";
+    ctx.strokeStyle = "#f4b740";
     ctx.lineWidth = 2;
     ctx.beginPath();
     history.forEach((value, i) => {
@@ -128,8 +167,9 @@ function animate(now) {
     el("alive").textContent = alive.length;
     el("passed").textContent = `${leader.passed} / ${episode.traffic.length}`;
 
-    carCanvas.height = window.innerHeight;
-    networkCanvas.height = Math.min(window.innerHeight, 560);
+    carCanvas.height = carCanvas.clientHeight;
+    networkCanvas.height = 290;
+    drawScope(leader);
     carCtx.translate(0, -leader.y + carCanvas.height * 0.7);
     episode.road.draw(carCtx);
     episode.traffic.forEach((car) => car.draw(carCtx, sprite));

@@ -2,6 +2,14 @@ function lerp(A, B, t) {
     return A + (B - A) * t;
 }
 
+/* Per-ray median over a short history of ray frames. */
+function medianOfFrames(frames) {
+    return frames[0].map((_, i) => {
+        const sorted = frames.map((frame) => frame[i]).sort((a, b) => a - b);
+        return sorted[Math.floor(sorted.length / 2)];
+    });
+}
+
 function getIntersection(A, B, C, D) {
     const tTop = (D.x - C.x) * (A.y - C.y) - (D.y - C.y) * (A.x - C.x);
     const uTop = (C.y - A.y) * (A.x - B.x) - (C.x - A.x) * (A.y - B.y);

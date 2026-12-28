@@ -41,12 +41,24 @@ function addSensorFaults(car, seed, { noise = 0, dropout = 0 } = {}) {
     };
 }
 
+/* Classical baseline: per-ray median of the last three frames. Add after the faults. */
+function addMedianFilter(car) {
+    const sense = car.sensor.update.bind(car.sensor);
+    let history = [];
+    car.sensor.update = (borders, traffic) => {
+        sense(borders, traffic);
+        history = [...history, car.sensor.readings.map((r) => (r ? 1 - r.offset : 0))].slice(-3);
+        car.sensor.readings = sim.medianOfFrames(history).map((closeness) => ({ offset: 1 - closeness }));
+    };
+}
+
 /* Runs one episode. `policy` is a network or a function of the observation. */
-function runEpisode(policy, seed, faults) {
+function runEpisode(policy, seed, faults, prepare) {
     const isNet = typeof policy !== "function";
     const episode = new sim.Episode([isNet ? policy : null], seed);
     const car = episode.cars[0];
     addSensorFaults(car, seed, faults);
+    if (prepare) prepare(car);
     while (!episode.finished) {
         episode.step();
         if (!isNet && !car.damaged) {
@@ -67,10 +79,10 @@ function runEpisode(policy, seed, faults) {
     };
 }
 
-function evaluate(policy, firstSeed, count, faults) {
+function evaluate(policy, firstSeed, count, faults, prepare) {
     let successes = 0, collisions = 0, passed = 0;
     for (let k = 0; k < count; k++) {
-        const r = runEpisode(policy, firstSeed + k, faults);
+        const r = runEpisode(policy, firstSeed + k, faults, prepare);
         successes += r.success;
         collisions += r.collision;
         passed += r.passed;
@@ -85,4 +97,4 @@ function evaluate(policy, firstSeed, count, faults) {
     };
 }
 
-module.exports = { sim, wilson, ruleBased, addSensorFaults, runEpisode, evaluate };
+module.exports = { sim, wilson, ruleBased, addSensorFaults, addMedianFilter, runEpisode, evaluate };

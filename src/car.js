@@ -31,12 +31,20 @@ class Car{
        }
        if(this.sensor && this.brain && !this.damaged){
            this.sensor.update(roadBorders,traffic);
-           const inputs=this.sensor.readings.map(s=>s==null?0:1-s.offset);
-           inputs.push(this.speed/this.maxSpeed,Math.sin(this.angle));
+           const inputs=this.observe(this.brain);
            this.layers=NeuralNetwork.activations(inputs,this.brain);
            const [forward,left,right,reverse]=this.layers[this.layers.length-1];
            Object.assign(this.controls,{forward,left,right,reverse});
        }
+   }
+
+   /* Builds the policy input. A brain with 7k+2 inputs sees the last k ray frames, newest first. */
+   observe(brain){
+       const now=this.sensor.readings.map(s=>s==null?0:1-s.offset);
+       const k=Math.max(1,Math.round((brain.sizes[0]-2)/this.sensor.rayCount));
+       this.frames=[now,...(this.frames||[])].slice(0,k);
+       while(this.frames.length<k) this.frames.push(now);
+       return [...this.frames.flat(),this.speed/this.maxSpeed,Math.sin(this.angle)];
    }
 
    #assessDamage(roadBorders,traffic){
