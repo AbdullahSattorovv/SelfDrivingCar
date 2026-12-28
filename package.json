@@ -5,7 +5,9 @@
     "test": "node --test",
     "train": "node scripts/train.js",
     "finetune": "node scripts/finetune.js",
-    "evaluate": "node scripts/evaluate.js"
+    "evaluate": "node scripts/evaluate.js",
+    "benchmark": "node experiments/benchmark.js",
+    "robustify": "node experiments/robustify.js"
   },
   "engines": {
     "node": ">=18"

@@ -9,6 +9,7 @@
 <body>
     <canvas id="carCanvas"></canvas>
     <div id="panel">
+        <header><h1>Neuroevolution Driving Lab</h1><p>Ray sensors → neural policy → controls</p></header>
         <div id="hud">
             <div>Mode: <strong id="mode"></strong></div>
             <div>Generation: <strong id="generation">0</strong></div>
@@ -28,6 +29,17 @@
             </select>
         </label>
         <label><input type="checkbox" id="sensors" checked> Show sensors</label>
+        <fieldset>
+            <legend>Robustness lab</legend>
+            <label>Driver
+                <select id="driverSelect">
+                    <option value="clean">Clean-trained</option>
+                    <option value="robust">Fault-trained</option>
+                </select>
+            </label>
+            <label>Sensor noise <output id="noiseOut">0.00</output><input type="range" id="noise" min="0" max="0.2" step="0.01" value="0"></label>
+            <label>Ray dropout <output id="dropoutOut">0.00</output><input type="range" id="dropout" min="0" max="0.2" step="0.01" value="0"></label>
+        </fieldset>
         <button type="button" id="saveBtn">Save driver</button>
         <label class="file">Load driver<input type="file" id="loadInput" accept=".json"></label>
         <div id="stats" aria-live="polite"></div>
@@ -46,6 +58,7 @@
     <script src="src/simulation.js"></script>
     <script src="src/visualizer.js"></script>
     <script src="models/brain.js"></script>
+    <script src="models/robust.js"></script>
     <script src="src/main.js"></script>
 </body>
 </html>

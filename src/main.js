@@ -32,6 +32,26 @@ function start(newMode) {
 function newEpisode(nextSeed = Math.floor(Math.random() * 1e9)) {
     seed = nextSeed;
     episode = new Episode(brains, seed);
+    episode.cars.forEach(addLiveFaults);
+}
+
+/* Applies the slider values to every new set of ray readings. */
+function addLiveFaults(car) {
+    const sense = car.sensor.update.bind(car.sensor);
+    car.sensor.update = (borders, traffic) => {
+        sense(borders, traffic);
+        const noise = Number(el("noise").value), dropout = Number(el("dropout").value);
+        if (!noise && !dropout) return;
+        car.sensor.readings = car.sensor.readings.map((r, i) => {
+            if (Math.random() < dropout) return null;
+            if (!noise) return r;
+            const gauss = Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+            const closeness = Math.min(1, Math.max(0, (r ? 1 - r.offset : 0) + noise * gauss));
+            // x and y let the sensor overlay draw where the faulty reading lands.
+            const [from, to] = car.sensor.rays[i];
+            return { offset: 1 - closeness, x: lerp(from.x, to.x, 1 - closeness), y: lerp(from.y, to.y, 1 - closeness) };
+        });
+    };
 }
 
 function advance() {
@@ -109,7 +129,7 @@ function animate(now) {
     el("passed").textContent = `${leader.passed} / ${episode.traffic.length}`;
 
     carCanvas.height = window.innerHeight;
-    networkCanvas.height = window.innerHeight;
+    networkCanvas.height = Math.min(window.innerHeight, 560);
     carCtx.translate(0, -leader.y + carCanvas.height * 0.7);
     episode.road.draw(carCtx);
     episode.traffic.forEach((car) => car.draw(carCtx, sprite));
@@ -134,6 +154,13 @@ function animate(now) {
     requestAnimationFrame(animate);
 }
 
+for (const id of ["noise", "dropout"]) {
+    el(id).addEventListener("input", () => (el(`${id}Out`).textContent = Number(el(id).value).toFixed(2)));
+}
+el("driverSelect").addEventListener("change", (event) => {
+    driver = event.target.value === "robust" ? ROBUST_BRAIN : PRETRAINED_BRAIN;
+    start("demo");
+});
 el("demoBtn").addEventListener("click", () => start("demo"));
 el("trainBtn").addEventListener("click", () => start("train"));
 el("pauseBtn").addEventListener("click", () => {

@@ -1,79 +1,27 @@
-body {
-    margin: 0;
-    background: #2f3542;
-    overflow: hidden;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    font-family: system-ui, -apple-system, sans-serif;
-}
-
-#panel {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 10px;
-}
-
-#hud {
-    background: #1e272e;
-    color: #f1f2f6;
-    border-radius: 6px;
-    padding: 8px 10px;
-    font-size: 12px;
-    line-height: 1.5;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-#speed {
-    background: #2f3640;
-    color: #f5f6fa;
-    border: 1px solid #57606f;
-    border-radius: 4px;
-    padding: 3px;
-}
-
-button {
-    border: none;
-    border-radius: 5px;
-    padding: 7px 10px;
-    cursor: pointer;
-    background: #f1f2f6;
-    color: #1e272e;
-    font-weight: 600;
-    font-size: 12px;
-}
-
-button:hover {
-    background: #1e90ff;
-    color: #ffffff;
-}
-
-#networkCanvas {
-    background: black;
-}
-
-#carCanvas {
-    background: lightgray;
-}
-
-#panel label {
-    color: #f1f2f6;
-    font-size: 12px;
-}
-
-@media (max-width: 640px) {
-    #networkCanvas {
-        display: none;
-    }
-}
-
-#panel { width: 170px; }
-#panel figure { margin: 0; }
-#panel figcaption, #stats { color: #f1f2f6; font-size: 11px; line-height: 1.4; }
-#chartCanvas { background: #1e272e; border-radius: 6px; }
+:root { --bg: #0b1020; --card: #141b2f; --line: #263153; --text: #e6e9f5; --muted: #8d97b8; --accent: #5b8cff; }
+* { box-sizing: border-box; }
+body { margin: 0; height: 100vh; overflow: hidden; display: flex; justify-content: center; gap: 12px;
+    background: var(--bg); color: var(--text); font: 12px/1.45 system-ui, -apple-system, sans-serif; }
+#carCanvas { background: #3a4257; border-inline: 1px solid var(--line); }
+#panel { width: 230px; height: 100vh; overflow-y: auto; padding: 12px 0; display: flex; flex-direction: column; gap: 8px; }
+#panel > * { flex-shrink: 0; }
+h1 { margin: 0; font-size: 15px; }
+header p { margin: 2px 0 0; color: var(--muted); font-size: 11px; }
+#hud, fieldset, figure { margin: 0; padding: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+#hud { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; color: var(--muted); }
+#hud strong { display: block; color: var(--text); font-size: 14px; font-variant-numeric: tabular-nums; }
+button, select { font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+button { cursor: pointer; font-weight: 600; }
+button:hover { border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#demoBtn { background: var(--accent); border-color: var(--accent); color: #081028; }
+fieldset { display: flex; flex-direction: column; gap: 8px; }
+legend { color: var(--muted); padding: 0 4px; }
+input[type="range"] { display: block; width: 100%; accent-color: var(--accent); }
+output { float: right; font-variant-numeric: tabular-nums; }
+figcaption, #stats { color: var(--muted); font-size: 11px; }
+#chartCanvas { width: 100%; }
 .file { cursor: pointer; }
-.file input { display: block; width: 150px; font-size: 11px; }
-#panel { max-height: 100vh; box-sizing: border-box; overflow-y: auto; }
+.file input { display: block; width: 100%; font-size: 11px; }
+#networkCanvas { align-self: center; height: min(100vh, 560px); background: #05070f; border: 1px solid var(--line); border-radius: 12px; }
+@media (max-width: 760px) { #networkCanvas { display: none; } }
