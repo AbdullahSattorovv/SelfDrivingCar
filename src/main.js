@@ -32,6 +32,65 @@ function start(newMode) {
 function newEpisode(nextSeed = Math.floor(Math.random() * 1e9)) {
     seed = nextSeed;
     episode = new Episode(brains, seed);
+    episode.cars.forEach(addLiveFaults);
+}
+
+/* Applies the sliders, then the optional median filter, to every new set of ray readings. */
+function addLiveFaults(car) {
+    const sense = car.sensor.update.bind(car.sensor);
+    let history = [];
+    car.sensor.update = (borders, traffic) => {
+        sense(borders, traffic);
+        const noise = Number(el("noise").value), dropout = Number(el("dropout").value);
+        const closenessOf = (r) => (r ? 1 - r.offset : 0);
+        car.truth = car.sensor.readings.map(closenessOf);
+        let seen = car.truth.map((value) => {
+            if (Math.random() < dropout) return 0;
+            if (!noise) return value;
+            const gauss = Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+            return Math.min(1, Math.max(0, value + noise * gauss));
+        });
+        history = [...history, seen].slice(-3);
+        if (el("median").checked) seen = medianOfFrames(history);
+        car.seen = seen;
+        // x and y let the sensor overlay draw where each reading lands.
+        car.sensor.readings = seen.map((value, i) => {
+            if (value === 0) return null;
+            const [from, to] = car.sensor.rays[i];
+            return { offset: 1 - value, x: lerp(from.x, to.x, 1 - value), y: lerp(from.y, to.y, 1 - value) };
+        });
+    };
+}
+
+/* Top-down view of the rays: where obstacles are, and where the policy believes they are. */
+function drawScope(car) {
+    const ctx = el("scopeCanvas").getContext("2d");
+    const { width, height } = ctx.canvas;
+    const cx = width / 2, cy = height - 12, radius = height - 24;
+    ctx.clearRect(0, 0, width, height);
+    if (!car.truth) return;
+    const count = car.truth.length, spread = car.sensor.raySpread;
+    const point = (i, distance) => {
+        const angle = lerp(spread / 2, -spread / 2, i / (count - 1));
+        return [cx - Math.sin(angle) * radius * distance, cy - Math.cos(angle) * radius * distance];
+    };
+    for (let i = 0; i < count; i++) {
+        ctx.strokeStyle = "#3b414b";
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(...point(i, 1));
+        ctx.stroke();
+        ctx.strokeStyle = "#7fd4e0";
+        ctx.beginPath();
+        ctx.arc(...point(i, 1 - car.truth[i]), 5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "#f4b740";
+        ctx.beginPath();
+        ctx.arc(...point(i, 1 - car.seen[i]), 3, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.fillStyle = "#eeede8";
+    ctx.fillRect(cx - 4, cy - 6, 8, 12);
 }
 
 function advance() {
@@ -65,7 +124,7 @@ function drawChart() {
     const ctx = el("chartCanvas").getContext("2d");
     const { width, height } = ctx.canvas;
     ctx.clearRect(0, 0, width, height);
-    ctx.strokeStyle = "#1e90ff";
+    ctx.strokeStyle = "#f4b740";
     ctx.lineWidth = 2;
     ctx.beginPath();
     history.forEach((value, i) => {
@@ -108,8 +167,9 @@ function animate(now) {
     el("alive").textContent = alive.length;
     el("passed").textContent = `${leader.passed} / ${episode.traffic.length}`;
 
-    carCanvas.height = window.innerHeight;
-    networkCanvas.height = window.innerHeight;
+    carCanvas.height = carCanvas.clientHeight;
+    networkCanvas.height = 290;
+    drawScope(leader);
     carCtx.translate(0, -leader.y + carCanvas.height * 0.7);
     episode.road.draw(carCtx);
     episode.traffic.forEach((car) => car.draw(carCtx, sprite));
@@ -134,6 +194,13 @@ function animate(now) {
     requestAnimationFrame(animate);
 }
 
+for (const id of ["noise", "dropout"]) {
+    el(id).addEventListener("input", () => (el(`${id}Out`).textContent = Number(el(id).value).toFixed(2)));
+}
+el("driverSelect").addEventListener("change", (event) => {
+    driver = event.target.value === "robust" ? ROBUST_BRAIN : PRETRAINED_BRAIN;
+    start("demo");
+});
 el("demoBtn").addEventListener("click", () => start("demo"));
 el("trainBtn").addEventListener("click", () => start("train"));
 el("pauseBtn").addEventListener("click", () => {

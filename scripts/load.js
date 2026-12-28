@@ -11,7 +11,7 @@ function loadSimulation() {
         .filter((file) => !file.endsWith("main.js"))
         .map((file) => fs.readFileSync(path.join(root, file), "utf8"))
         .join("\n;\n");
-    const exported = "SIM, createRng, createRoad, createTraffic, Episode, NeuralNetwork, nextGeneration, getIntersection, polysIntersect, lerp";
+    const exported = "SIM, createRng, createRoad, createTraffic, Episode, NeuralNetwork, nextGeneration, getIntersection, polysIntersect, lerp, medianOfFrames";
     return new Function(`${source}\nreturn { ${exported} };`)();
 }
 

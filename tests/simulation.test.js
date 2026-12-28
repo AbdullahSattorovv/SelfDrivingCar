@@ -48,6 +48,32 @@ test("a stationary car ends the episode", () => {
     assert.ok(episode.steps <= sim.SIM.stallLimit + 1);
 });
 
+test("Wilson interval stays inside [0, 1] and brackets the estimate", () => {
+    const { wilson } = require("../experiments/lib");
+    for (const k of [0, 50, 100]) {
+        const [lo, hi] = wilson(k, 100);
+        assert.ok(lo >= 0 && hi <= 1 && lo <= k / 100 + 1e-12 && hi >= k / 100 - 1e-12);
+    }
+});
+
+test("sensor faults are reproducible and degrade the clean-trained policy", () => {
+    const lab = require("../experiments/lib");
+    const faults = { noise: 0.1, dropout: 0.1 };
+    const run = () => lab.evaluate(brain(), 900000, 40, faults);
+    assert.deepEqual(run(), run());
+    assert.ok(run().success < lab.evaluate(brain(), 900000, 40).success);
+});
+
 test("the shipped policy still drives on held-out traffic", () => {
     assert.ok(evaluate(sim, brain(), 900000, 50).successRate >= 0.9);
+});
+
+test("a three-frame median removes a one-frame sensor glitch", () => {
+    assert.deepEqual(sim.medianOfFrames([[0.5, 0.2], [0, 0.9], [0.5, 0.2]]), [0.5, 0.2]);
+});
+
+test("widening the input for frame stacking does not change behaviour", () => {
+    const { widen } = require("../experiments/memory");
+    const run = (b) => evaluate(sim, b, 900000, 20);
+    assert.deepEqual(run(widen(brain(), 3)), run(brain()));
 });

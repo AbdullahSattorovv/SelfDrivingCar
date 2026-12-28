@@ -1,0 +1,1 @@
+{"arm":"fault-trained (earlier)","success":{"clean":0.918,"noise 0.05":0.824,"noise 0.10":0.288,"dropout 10%":0.24}}

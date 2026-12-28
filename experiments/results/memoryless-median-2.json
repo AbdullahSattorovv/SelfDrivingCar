@@ -1,0 +1,1 @@
+{"arm":"memoryless + median filter","success":{"clean":0.68,"noise 0.05":0.912,"noise 0.10":0.892,"dropout 10%":0.796}}

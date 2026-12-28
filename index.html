@@ -7,36 +7,57 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <canvas id="carCanvas"></canvas>
-    <div id="panel">
-        <div id="hud">
-            <div>Mode: <strong id="mode"></strong></div>
-            <div>Generation: <strong id="generation">0</strong></div>
-            <div>Alive: <strong id="alive">0</strong></div>
-            <div>Cars passed: <strong id="passed">0</strong></div>
+    <aside id="panel">
+        <header><h1>Neuroevolution Driving Lab</h1><p>A small neural network drives from seven distance rays.</p></header>
+        <div class="buttons">
+            <button type="button" id="demoBtn">Pretrained demo</button>
+            <button type="button" id="trainBtn">Train from scratch</button>
+            <button type="button" id="driveBtn">Drive yourself</button>
+            <button type="button" id="replayBtn">Replay traffic</button>
+            <button type="button" id="pauseBtn">Pause</button>
+            <label>Speed
+                <select id="speed">
+                    <option value="1">1×</option>
+                    <option value="4">4×</option>
+                    <option value="16">16×</option>
+                </select>
+            </label>
         </div>
-        <button type="button" id="demoBtn">Pretrained demo</button>
-        <button type="button" id="trainBtn">Train from scratch</button>
-        <button type="button" id="driveBtn">Drive yourself</button>
-        <button type="button" id="replayBtn">Replay this traffic</button>
-        <button type="button" id="pauseBtn">Pause</button>
-        <label>Speed
-            <select id="speed">
-                <option value="1">1×</option>
-                <option value="4">4×</option>
-                <option value="16">16×</option>
-            </select>
-        </label>
-        <label><input type="checkbox" id="sensors" checked> Show sensors</label>
+        <fieldset>
+            <legend>Robustness lab</legend>
+            <label>Driver
+                <select id="driverSelect">
+                    <option value="clean">Clean-trained</option>
+                    <option value="robust">Fault-trained</option>
+                </select>
+            </label>
+            <label>Sensor noise <output id="noiseOut">0.00</output><input type="range" id="noise" min="0" max="0.2" step="0.01" value="0"></label>
+            <label>Ray dropout <output id="dropoutOut">0.00</output><input type="range" id="dropout" min="0" max="0.2" step="0.01" value="0"></label>
+            <label><input type="checkbox" id="median"> Median filter (3 frames)</label>
+            <label><input type="checkbox" id="sensors" checked> Show rays on the road</label>
+        </fieldset>
         <button type="button" id="saveBtn">Save driver</button>
         <label class="file">Load driver<input type="file" id="loadInput" accept=".json"></label>
+    </aside>
+    <canvas id="carCanvas" aria-label="Road simulation"></canvas>
+    <main id="telemetry">
+        <div id="hud">
+            <div>Mode <strong id="mode"></strong></div>
+            <div>Generation <strong id="generation">0</strong></div>
+            <div>Alive <strong id="alive">0</strong></div>
+            <div>Cars passed <strong id="passed">0</strong></div>
+        </div>
         <div id="stats" aria-live="polite"></div>
         <figure>
-            <canvas id="chartCanvas" width="150" height="70"></canvas>
-            <figcaption>Best share of traffic passed, per generation</figcaption>
+            <canvas id="scopeCanvas" width="300" height="160"></canvas>
+            <figcaption><span class="truth">Ring</span>: true distance. <span class="seen">Dot</span>: what the policy receives.</figcaption>
         </figure>
-    </div>
-    <canvas id="networkCanvas"></canvas>
+        <canvas id="networkCanvas" aria-label="Live network activations"></canvas>
+        <figure>
+            <canvas id="chartCanvas" width="300" height="70"></canvas>
+            <figcaption>Best share of traffic passed, per training generation</figcaption>
+        </figure>
+    </main>
     <script src="src/utils.js"></script>
     <script src="src/network.js"></script>
     <script src="src/evolution.js"></script>
@@ -46,6 +67,7 @@
     <script src="src/simulation.js"></script>
     <script src="src/visualizer.js"></script>
     <script src="models/brain.js"></script>
+    <script src="models/robust.js"></script>
     <script src="src/main.js"></script>
 </body>
 </html>
