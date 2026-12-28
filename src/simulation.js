@@ -76,7 +76,7 @@ class Episode {
             } else {
                 car.stalled++;
             }
-            car.done = car.damaged || car.stalled > SIM.stallLimit || car.passed === this.traffic.length;
+            car.done = car.damaged || (car.brain !== null && car.stalled > SIM.stallLimit) || car.passed === this.traffic.length;
         }
     }
 

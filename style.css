@@ -69,3 +69,11 @@ button:hover {
         display: none;
     }
 }
+
+#panel { width: 150px; }
+#panel figure { margin: 0; }
+#panel figcaption, #stats { color: #f1f2f6; font-size: 11px; line-height: 1.4; }
+#chartCanvas { background: #1e272e; border-radius: 6px; }
+.file { cursor: pointer; }
+.file input { display: block; width: 150px; font-size: 11px; }
+#panel { max-height: 100vh; box-sizing: border-box; overflow-y: auto; }

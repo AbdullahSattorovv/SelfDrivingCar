@@ -9,6 +9,38 @@ networkCanvas.width = 300;
 const el = (id) => document.getElementById(id);
 const sprite = new Image();
 sprite.src = "assets/car.png";
+
+/* Same car artwork as the traffic, tinted red so you can tell yours apart. */
+const egoSprite = document.createElement("canvas");
+let egoReady = false;
+sprite.onload = () => {
+    egoSprite.width = sprite.naturalWidth;
+    egoSprite.height = sprite.naturalHeight;
+    const ctx = egoSprite.getContext("2d");
+    ctx.fillStyle = "#e74c3c";
+    ctx.fillRect(0, 0, egoSprite.width, egoSprite.height);
+    ctx.globalCompositeOperation = "destination-atop";
+    ctx.drawImage(sprite, 0, 0);
+    ctx.globalCompositeOperation = "multiply";
+    ctx.drawImage(sprite, 0, 0);
+    egoReady = true;
+};
+
+function drawEgo(car, showSensors) {
+    if (showSensors) car.sensor.draw(carCtx);
+    if (!egoReady) return car.draw(carCtx, null);
+    carCtx.save();
+    carCtx.translate(car.x, car.y);
+    carCtx.rotate(-car.angle);
+    if (car.damaged) carCtx.filter = "grayscale(1)";
+    carCtx.drawImage(egoSprite, -car.width / 2, -car.height / 2, car.width, car.height);
+    carCtx.restore();
+}
+
+let driver = PRETRAINED_BRAIN, seed = 0, tally, history = [], leaderBrain = driver;
+const keys = {};
+const KEYS = { ArrowUp: "forward", KeyW: "forward", ArrowDown: "reverse", KeyS: "reverse",
+    ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right" };
 const POPULATION = 100;
 
 let mode, brains, episode, generation, paused = false;
@@ -16,24 +48,69 @@ let mode, brains, episode, generation, paused = false;
 function start(newMode) {
     mode = newMode;
     generation = 1;
-    brains = mode === "demo"
-        ? [PRETRAINED_BRAIN]
+    tally = { runs: 0, passed: 0, crashed: 0, stuck: 0 };
+    history = [];
+    brains = mode === "demo" ? [driver]
+        : mode === "drive" ? [null]
         : Array.from({ length: POPULATION }, () => NeuralNetwork.create(SIM.layers));
     newEpisode();
 }
 
-function newEpisode() {
-    episode = new Episode(brains, Math.floor(Math.random() * 1e9));
+function newEpisode(nextSeed = Math.floor(Math.random() * 1e9)) {
+    seed = nextSeed;
+    episode = new Episode(brains, seed);
 }
 
 function advance() {
-    episode.step();
+    if (mode === "drive") {
+        const car = episode.cars[0];
+        for (const name of ["forward", "left", "right", "reverse"]) car.controls[name] = Boolean(keys[name]);
+        const moving = episode.steps > 0 || Object.values(keys).some(Boolean);
+        if (!moving) return car.sensor.update(episode.road.borders, episode.traffic);
+        episode.step();
+        if (!car.damaged) car.sensor.update(episode.road.borders, episode.traffic);
+    } else {
+        episode.step();
+    }
     if (!episode.finished) return;
+
+    const best = episode.cars.reduce((a, b) => (episode.fitness(b) > episode.fitness(a) ? b : a));
+    tally.runs++;
+    if (episode.succeeded(best)) tally.passed++;
+    else if (best.damaged) tally.crashed++;
+    else tally.stuck++;
     if (mode === "train") {
+        history.push(Math.max(...episode.cars.map((car) => car.passed)) / episode.traffic.length);
+        leaderBrain = best.brain;
         brains = nextGeneration(brains, episode.cars.map((car) => episode.fitness(car)), Math.random);
     }
     generation++;
     newEpisode();
+}
+
+function drawChart() {
+    const ctx = el("chartCanvas").getContext("2d");
+    const { width, height } = ctx.canvas;
+    ctx.clearRect(0, 0, width, height);
+    ctx.strokeStyle = "#1e90ff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    history.forEach((value, i) => {
+        const x = (i / Math.max(history.length - 1, 1)) * (width - 4) + 2;
+        const y = height - 2 - value * (height - 4);
+        if (i) ctx.lineTo(x, y);
+        else ctx.moveTo(x, y);
+    });
+    ctx.stroke();
+}
+
+function drawInputLabels() {
+    const names = ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "spd", "hdg"];
+    networkCtx.fillStyle = "#f1f2f6";
+    networkCtx.font = "11px system-ui";
+    networkCtx.textAlign = "center";
+    names.forEach((name, i) => networkCtx.fillText(name,
+        lerp(50, networkCanvas.width - 50, i / (names.length - 1)), networkCanvas.height - 22));
 }
 
 const STEP_MS = 1000 / 60;
@@ -51,7 +128,9 @@ function animate(now) {
     const pool = alive.length ? alive : episode.cars;
     const leader = pool.reduce((a, b) => (episode.fitness(b) > episode.fitness(a) ? b : a));
 
-    el("mode").textContent = mode === "demo" ? "pretrained" : "training";
+    el("mode").textContent = { demo: "AI driving", train: "training", drive: "you (arrows or WASD)" }[mode];
+    el("stats").textContent = `Runs ${tally.runs}: ${tally.passed} cleared, ${tally.crashed} crashed, ${tally.stuck} stuck or timed out`;
+    drawChart();
     el("generation").textContent = generation;
     el("alive").textContent = alive.length;
     el("passed").textContent = `${leader.passed} / ${episode.traffic.length}`;
@@ -62,10 +141,11 @@ function animate(now) {
     episode.road.draw(carCtx);
     episode.traffic.forEach((car) => car.draw(carCtx, sprite));
     carCtx.globalAlpha = 0.2;
-    episode.cars.forEach((car) => car.draw(carCtx, sprite));
+    if (mode === "train") episode.cars.forEach((car) => car.draw(carCtx, sprite));
     carCtx.globalAlpha = 1;
-    leader.draw(carCtx, null, true); // solid colour, so your car stands out from traffic
+    drawEgo(leader, el("sensors").checked);
     Visualizer.drawNetwork(networkCtx, leader.brain, leader.layers);
+    if (leader.brain) drawInputLabels();
     requestAnimationFrame(animate);
 }
 
@@ -74,6 +154,39 @@ el("trainBtn").addEventListener("click", () => start("train"));
 el("pauseBtn").addEventListener("click", () => {
     paused = !paused;
     el("pauseBtn").textContent = paused ? "Resume" : "Pause";
+});
+
+el("driveBtn").addEventListener("click", () => start("drive"));
+el("replayBtn").addEventListener("click", () => newEpisode(seed));
+for (const [type, down] of [["keydown", true], ["keyup", false]]) {
+    addEventListener(type, (event) => {
+        if (mode !== "drive" || !KEYS[event.code]) return;
+        event.preventDefault();
+        keys[KEYS[event.code]] = down;
+    });
+}
+el("saveBtn").addEventListener("click", () => {
+    const brain = mode === "train" ? leaderBrain : driver;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(brain)], { type: "application/json" }));
+    link.download = "driver.json";
+    link.click();
+    URL.revokeObjectURL(link.href);
+});
+el("loadInput").addEventListener("change", async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    try {
+        const brain = JSON.parse(await file.text());
+        const probe = NeuralNetwork.feedForward(new Array(SIM.layers[0]).fill(0), brain);
+        if (String(brain.sizes) !== String(SIM.layers) || probe.length !== 4) throw new Error("shape");
+        driver = brain;
+        start("demo");
+    } catch {
+        el("stats").textContent = "That file is not a driver saved by this page.";
+        alert("Could not load: choose a driver.json saved by this page.");
+    }
+    event.target.value = "";
 });
 
 start("demo");

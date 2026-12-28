@@ -18,7 +18,7 @@ Fine-tuning mostly removes a stall failure (the car queued behind slower traffic
 
 Reproduce with `npm run evaluate`.
 
-## Run it
+## Features\n\n- Watch the trained driver, train a new population live, or drive yourself (arrows or WASD).\n- Replay the same traffic, toggle sensors, and save or load a driver as JSON.\n- Run outcomes, a training progress chart and a labelled live network view.\n\n## Run it
 
 Open `index.html` in a browser. It starts with the pretrained driver; **Train from scratch** evolves a new population live.
 

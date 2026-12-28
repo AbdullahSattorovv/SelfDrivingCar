@@ -91,7 +91,7 @@ class Sensor{
 
             ctx.beginPath();
             ctx.lineWidth=2;
-            ctx.strokeStyle="yellow";
+            ctx.strokeStyle="#f1c40f";
             ctx.moveTo(
                 this.rays[i][0].x,
                 this.rays[i][0].y
@@ -102,18 +102,12 @@ class Sensor{
             );
             ctx.stroke();
 
-            ctx.beginPath();
-            ctx.lineWidth=2;
-            ctx.strokeStyle="black";
-            ctx.moveTo(
-                this.rays[i][1].x,
-                this.rays[i][1].y
-            );
-            ctx.lineTo(
-                end.x,
-                end.y
-            );
-            ctx.stroke();
+            if(this.readings[i]){
+                ctx.fillStyle="#e67e22";
+                ctx.beginPath();
+                ctx.arc(end.x,end.y,3,0,Math.PI*2);
+                ctx.fill();
+            }
         }
     }        
 }

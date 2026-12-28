@@ -17,6 +17,8 @@
         </div>
         <button type="button" id="demoBtn">Pretrained demo</button>
         <button type="button" id="trainBtn">Train from scratch</button>
+        <button type="button" id="driveBtn">Drive yourself</button>
+        <button type="button" id="replayBtn">Replay this traffic</button>
         <button type="button" id="pauseBtn">Pause</button>
         <label>Speed
             <select id="speed">
@@ -25,6 +27,14 @@
                 <option value="16">16×</option>
             </select>
         </label>
+        <label><input type="checkbox" id="sensors" checked> Show sensors</label>
+        <button type="button" id="saveBtn">Save driver</button>
+        <label class="file">Load driver<input type="file" id="loadInput" accept=".json"></label>
+        <div id="stats" aria-live="polite"></div>
+        <figure>
+            <canvas id="chartCanvas" width="150" height="70"></canvas>
+            <figcaption>Best share of traffic passed, per generation</figcaption>
+        </figure>
     </div>
     <canvas id="networkCanvas"></canvas>
     <script src="src/utils.js"></script>
