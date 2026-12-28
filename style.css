@@ -70,7 +70,7 @@ button:hover {
     }
 }
 
-#panel { width: 150px; }
+#panel { width: 170px; }
 #panel figure { margin: 0; }
 #panel figcaption, #stats { color: #f1f2f6; font-size: 11px; line-height: 1.4; }
 #chartCanvas { background: #1e272e; border-radius: 6px; }
