@@ -117,8 +117,20 @@ function animate(now) {
     if (mode === "train") episode.cars.forEach((car) => car.draw(carCtx, sprite));
     carCtx.globalAlpha = 1;
     leader.draw(carCtx, sprite, el("sensors").checked);
-    Visualizer.drawNetwork(networkCtx, leader.brain, leader.layers);
-    if (leader.brain) drawInputLabels();
+    // While you drive, the network still reads your sensors and shows what the AI would press.
+    let { brain, layers } = leader;
+    if (mode === "drive") {
+        brain = driver;
+        const inputs = leader.sensor.readings.map((r) => (r == null ? 0 : 1 - r.offset));
+        while (inputs.length < SIM.layers[0] - 2) inputs.push(0);
+        inputs.push(leader.speed / leader.maxSpeed, Math.sin(leader.angle));
+        layers = NeuralNetwork.activations(inputs, brain);
+    }
+    Visualizer.drawNetwork(networkCtx, brain, layers);
+    drawInputLabels();
+    if (mode === "drive") {
+        networkCtx.fillText("AI suggestion for your position", networkCanvas.width / 2, 16);
+    }
     requestAnimationFrame(animate);
 }
 
