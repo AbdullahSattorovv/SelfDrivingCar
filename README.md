@@ -2,7 +2,7 @@
 
 A small neural network learns to overtake traffic using only ray-cast distance sensors, its speed and its heading. Plain JavaScript, no ML libraries, no build step.
 
-**[Live demo](https://abdullahsattorovv.github.io/neuroevolution-autonomous-driving/)**
+**[Live demo](https://abdullahsattorovv.github.io/ai-driver/)**
 
 ![The pretrained driver overtaking traffic, with its live network](docs/demo.png)
 
